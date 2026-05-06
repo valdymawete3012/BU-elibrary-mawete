@@ -1,0 +1,701 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }} | Bugema University E-Library{% endblock %}
+{% block content %}
+<section class="section">
+    <div class="container">
+        <!-- Book Header -->
+        <div class="book-detail-header">
+            <div class="book-cover-section">
+                <img src="{{ url_for('static', filename=book.cover_image or 'images/library.png') }}" alt="{{ book.title }}" class="book-cover-large">
+                {% if book.featured %}
+                    <span class="featured-badge-large">Featured Book</span>
+                {% endif %}
+            </div>
+            
+            <div class="book-info-section">
+                <div class="book-meta-info">
+                    <span class="category-tag-large">{{ book.category }}</span>
+                    <div class="book-rating-large">
+                        {% set rating = book.rating or 0 %}
+                        <div class="stars-large">
+                            {% for i in range(5) %}
+                                {% if i < rating|round|int %}
+                                    <span class="star-large filled">★</span>
+                                {% else %}
+                                    <span class="star-large">☆</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        {% if book.rating_count > 0 %}
+                            <span class="rating-count-large">{{ book.rating }} ({{ book.rating_count }} reviews)</span>
+                        {% else %}
+                            <span class="rating-count-large">No reviews yet</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <h1 class="book-title-large">{{ book.title }}</h1>
+                <p class="book-author-large">by <strong>{{ book.author }}</strong></p>
+                
+                <div class="book-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Category</span>
+                        <span class="stat-value">{{ book.category }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Status</span>
+                        <span class="stat-value availability {{ book.availability.lower() }}">{{ book.availability }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Added</span>
+                        <span class="stat-value">{{ book.created_at.strftime('%d %b %Y') }}</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Downloads</span>
+                        <span class="stat-value">{{ book.download_count or 0 }}</span>
+                    </div>
+                </div>
+                
+                <div class="book-actions-large">
+                    {% if current_user.is_authenticated %}
+                        {% if book.availability == 'Available' %}
+                            <form method="post" action="{{ url_for('library.borrow_book', book_id=book.id) }}" class="action-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="button primary" type="submit">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M3 12h18m-9-9v18"></path>
+                                    </svg>
+                                    Borrow Book
+                                </button>
+                            </form>
+                        {% endif %}
+                        
+                        <form method="post" action="{{ url_for('library.download_book', book_id=book.id) }}" class="action-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="button secondary" type="submit">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7,10 12,15 17,10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                Download / Read
+                            </button>
+                        </form>
+                        
+                        <button class="button outline" onclick="addToFavorites('{{ book.id }}')">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                            </svg>
+                            Add to Favorites
+                        </button>
+                    {% else %}
+                        <a class="button primary" href="{{ url_for('auth.login_page') }}">
+                            Login to Access
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Book Content Tabs -->
+        <div class="book-tabs">
+            <div class="tab-navigation">
+                <button class="tab-btn active" data-tab="description">Description</button>
+                <button class="tab-btn" data-tab="preview">Preview</button>
+                <button class="tab-btn" data-tab="reviews">Reviews ({{ book.rating_count or 0 }})</button>
+                <button class="tab-btn" data-tab="related">Related Books</button>
+            </div>
+            
+            <div class="tab-content">
+                <div class="tab-pane active" id="description">
+                    <div class="description-content">
+                        <h3>About this book</h3>
+                        <p class="book-description-full">{{ book.description }}</p>
+                        
+                        <div class="book-details-grid">
+                            <div class="detail-item">
+                                <strong>ISBN:</strong> 
+                                <span>{{ book.isbn or 'Not available' }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <strong>Pages:</strong> 
+                                <span>{{ book.pages or 'Not specified' }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <strong>Language:</strong> 
+                                <span>{{ book.language or 'English' }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <strong>Publisher:</strong> 
+                                <span>{{ book.publisher or 'Not specified' }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <strong>Publication Year:</strong> 
+                                <span>{{ book.publication_year or 'Not specified' }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <strong>File Format:</strong> 
+                                <span>{{ book.file_format or 'PDF' }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tab-pane" id="preview">
+                    <div class="preview-content">
+                        <h3>Book Preview</h3>
+                        {% if book.file_path %}
+                            <div class="pdf-viewer-container">
+                                <div class="pdf-controls">
+                                    <button class="pdf-btn" onclick="zoomIn()">Zoom In</button>
+                                    <button class="pdf-btn" onclick="zoomOut()">Zoom Out</button>
+                                    <button class="pdf-btn" onclick="resetZoom()">Reset</button>
+                                    <button class="pdf-btn" onclick="fullscreen()">Fullscreen</button>
+                                </div>
+                                <div class="pdf-viewer" id="pdfViewer">
+                                    <iframe src="{{ url_for('static', filename=book.file_path) }}#view=FitH" 
+                                            frameborder="0" 
+                                            width="100%" 
+                                            height="600px">
+                                    </iframe>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="no-preview">
+                                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                    <polyline points="14,2 14,8 20,8"></polyline>
+                                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                                    <polyline points="10,9 9,9 8,9"></polyline>
+                                </svg>
+                                <h4>Preview not available</h4>
+                                <p>Download the book to view the full content</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="tab-pane" id="reviews">
+                    <div class="reviews-content">
+                        <div class="review-form-section">
+                            <h3>Write a Review</h3>
+                            {% if current_user.is_authenticated %}
+                                <form method="post" action="{{ url_for('library.add_book_review', book_id=book.id) }}" class="review-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <div class="rating-input">
+                                        <label>Your Rating:</label>
+                                        <div class="star-rating">
+                                            {% for i in range(5) %}
+                                                <input type="radio" id="star{{ i+1 }}" name="rating" value="{{ i+1 }}">
+                                                <label for="star{{ i+1 }}" class="star-label">★</label>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    <div class="review-text">
+                                        <label for="review_text">Your Review:</label>
+                                        <textarea id="review_text" name="review_text" rows="4" placeholder="Share your thoughts about this book..." required></textarea>
+                                    </div>
+                                    <button type="submit" class="button primary">Submit Review</button>
+                                </form>
+                            {% else %}
+                                <p>Please <a href="{{ url_for('auth.login_page') }}">login</a> to write a review.</p>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="reviews-list">
+                            <h3>Customer Reviews</h3>
+                            {% for review in book.reviews %}
+                                <div class="review-item">
+                                    <div class="review-header">
+                                        <strong>{{ review.user.name }}</strong>
+                                        <div class="review-rating">
+                                            {% for i in range(5) %}
+                                                <span class="review-star {{ 'filled' if i < review.rating else '' }}">★</span>
+                                            {% endfor %}
+                                        </div>
+                                        <span class="review-date">{{ review.created_at.strftime('%d %b %Y') }}</span>
+                                    </div>
+                                    <p class="review-text">{{ review.review_text }}</p>
+                                </div>
+                            {% else %}
+                                <p class="no-reviews">No reviews yet. Be the first to review this book!</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tab-pane" id="related">
+                    <div class="related-content">
+                        <h3>Related Books</h3>
+                        <div class="related-books-grid">
+                            {% for related_book in related_books %}
+                                <div class="related-book-card">
+                                    <img src="{{ url_for('static', filename=related_book.cover_image or 'images/library.png') }}" alt="{{ related_book.title }}">
+                                    <div class="related-book-info">
+                                        <h4>{{ related_book.title }}</h4>
+                                        <p>{{ related_book.author }}</p>
+                                        <a href="{{ url_for('library.book_detail', book_id=related_book.id) }}" class="button secondary small">View Details</a>
+                                    </div>
+                                </div>
+                            {% else %}
+                                <p>No related books found.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+// Tab functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanes = document.querySelectorAll('.tab-pane');
+    
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const targetTab = this.dataset.tab;
+            
+            // Remove active class from all tabs and panes
+            tabBtns.forEach(b => b.classList.remove('active'));
+            tabPanes.forEach(p => p.classList.remove('active'));
+            
+            // Add active class to clicked tab and corresponding pane
+            this.classList.add('active');
+            document.getElementById(targetTab).classList.add('active');
+        });
+    });
+    
+    // Star rating functionality
+    const starLabels = document.querySelectorAll('.star-label');
+    starLabels.forEach((label, index) => {
+        label.addEventListener('click', function() {
+            starLabels.forEach((l, i) => {
+                if (i <= index) {
+                    l.style.color = '#ffcc00';
+                } else {
+                    l.style.color = '#ddd';
+                }
+            });
+        });
+    });
+});
+
+// PDF viewer controls
+function zoomIn() {
+    const viewer = document.querySelector('#pdfViewer iframe');
+    const currentScale = parseFloat(viewer.style.transform.replace('scale(', '').replace(')', '') || 1);
+    viewer.style.transform = `scale(${Math.min(currentScale + 0.2, 3)})`;
+}
+
+function zoomOut() {
+    const viewer = document.querySelector('#pdfViewer iframe');
+    const currentScale = parseFloat(viewer.style.transform.replace('scale(', '').replace(')', '') || 1);
+    viewer.style.transform = `scale(${Math.max(currentScale - 0.2, 0.5)})`;
+}
+
+function resetZoom() {
+    const viewer = document.querySelector('#pdfViewer iframe');
+    viewer.style.transform = 'scale(1)';
+}
+
+function fullscreen() {
+    const viewer = document.querySelector('#pdfViewer');
+    if (viewer.requestFullscreen) {
+        viewer.requestFullscreen();
+    }
+}
+
+function addToFavorites(bookId) {
+    // Implement favorites functionality
+    console.log('Add to favorites:', bookId);
+}
+</script>
+
+<style>
+.book-detail-header {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 3rem;
+    margin-bottom: 3rem;
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+}
+
+.book-cover-section {
+    position: relative;
+}
+
+.book-cover-large {
+    width: 100%;
+    height: 400px;
+    object-fit: cover;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 29, 58, 0.15);
+}
+
+.featured-badge-large {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    background: var(--secondary);
+    color: var(--text);
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.book-info-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.book-meta-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.category-tag-large {
+    background: var(--surface-soft);
+    color: var(--primary);
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.book-rating-large {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.stars-large {
+    color: var(--secondary);
+    font-size: 1.2rem;
+}
+
+.star-large.filled {
+    color: var(--secondary);
+}
+
+.star-large {
+    color: #ddd;
+}
+
+.rating-count-large {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.book-title-large {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0;
+    color: var(--text);
+}
+
+.book-author-large {
+    font-size: 1.2rem;
+    color: var(--muted);
+    margin: 0;
+}
+
+.book-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.stat-value {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.book-actions-large {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.action-form {
+    margin: 0;
+}
+
+.book-tabs {
+    background: white;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+
+.tab-navigation {
+    display: flex;
+    background: var(--surface-soft);
+    border-bottom: 1px solid var(--border);
+}
+
+.tab-btn {
+    padding: 1rem 1.5rem;
+    border: none;
+    background: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border-bottom: 3px solid transparent;
+}
+
+.tab-btn.active {
+    background: white;
+    border-bottom-color: var(--primary);
+    color: var(--primary);
+}
+
+.tab-btn:hover {
+    background: rgba(255, 255, 255, 0.5);
+}
+
+.tab-content {
+    padding: 2rem;
+}
+
+.tab-pane {
+    display: none;
+}
+
+.tab-pane.active {
+    display: block;
+}
+
+.description-content h3 {
+    margin-bottom: 1rem;
+    color: var(--primary);
+}
+
+.book-description-full {
+    line-height: 1.8;
+    margin-bottom: 2rem;
+    color: var(--text);
+}
+
+.book-details-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+}
+
+.detail-item {
+    padding: 1rem;
+    background: var(--surface-soft);
+    border-radius: 8px;
+    border-left: 4px solid var(--primary);
+}
+
+.pdf-viewer-container {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.pdf-controls {
+    display: flex;
+    gap: 0.5rem;
+    padding: 1rem;
+    background: var(--surface-soft);
+    border-bottom: 1px solid var(--border);
+}
+
+.pdf-btn {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.pdf-btn:hover {
+    background: var(--primary);
+    color: white;
+}
+
+.pdf-viewer {
+    position: relative;
+    height: 600px;
+}
+
+.pdf-viewer iframe {
+    transition: transform 0.3s ease;
+}
+
+.no-preview {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--muted);
+}
+
+.review-form-section {
+    margin-bottom: 3rem;
+    padding: 2rem;
+    background: var(--surface-soft);
+    border-radius: 8px;
+}
+
+.rating-input {
+    margin-bottom: 1rem;
+}
+
+.star-rating {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.star-rating input[type="radio"] {
+    display: none;
+}
+
+.star-label {
+    font-size: 1.5rem;
+    color: #ddd;
+    cursor: pointer;
+    transition: color 0.3s ease;
+}
+
+.star-label:hover {
+    color: var(--secondary);
+}
+
+.review-text {
+    margin-bottom: 1rem;
+}
+
+.review-text textarea {
+    width: 100%;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: inherit;
+    resize: vertical;
+}
+
+.review-item {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.review-rating {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.review-star.filled {
+    color: var(--secondary);
+}
+
+.review-star {
+    color: #ddd;
+}
+
+.review-date {
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.related-books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1.5rem;
+}
+
+.related-book-card {
+    background: var(--surface-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: transform 0.3s ease;
+}
+
+.related-book-card:hover {
+    transform: translateY(-2px);
+}
+
+.related-book-card img {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+}
+
+.related-book-info {
+    padding: 1rem;
+}
+
+.related-book-info h4 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1rem;
+    line-height: 1.3;
+}
+
+.related-book-info p {
+    margin: 0 0 1rem 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+    .book-detail-header {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+    }
+    
+    .book-cover-large {
+        height: 300px;
+    }
+    
+    .book-title-large {
+        font-size: 1.5rem;
+    }
+    
+    .book-stats {
+        grid-template-columns: 1fr;
+    }
+    
+    .tab-navigation {
+        overflow-x: auto;
+    }
+    
+    .book-details-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}

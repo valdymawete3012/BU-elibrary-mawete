@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Search Results | Bugema University E-Library{% endblock %}
+{% block content %}
+<section class="page-hero page-hero-search">
+    <div class="container">
+        <span class="eyebrow">Search Results</span>
+        <h1>{{ query or 'All Resources' }}</h1>
+        <p>Found {{ total_results }} results across books, journals, and articles</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <!-- Search Form -->
+        <div class="search-bar-container">
+            <form method="get" action="{{ url_for('library.search_page') }}" class="search-form-large">
+                <div class="search-input-group">
+                    <input type="text" name="query" placeholder="Search books, journals, articles..." 
+                           value="{{ query or '' }}" class="search-input">
+                    <button type="submit" class="search-button">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <path d="m21 21-4.35-4.35"></path>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- Advanced Filters -->
+                <div class="search-filters">
+                    <div class="filter-group">
+                        <label>Content Type</label>
+                        <select name="content_type">
+                            <option value="">All Types</option>
+                            <option value="books" {{ 'selected' if request.args.get('content_type') == 'books' }}>Books</option>
+                            <option value="journals" {{ 'selected' if request.args.get('content_type') == 'journals' }}>Journals</option>
+                            <option value="articles" {{ 'selected' if request.args.get('content_type') == 'articles' }}>Articles</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label>Category</label>
+                        <select name="category">
+                            <option value="">All Categories</option>
+                            <option value="Science" {{ 'selected' if request.args.get('category') == 'Science' }}>Science</option>
+                            <option value="Literature" {{ 'selected' if request.args.get('category') == 'Literature' }}>Literature</option>
+                            <option value="History" {{ 'selected' if request.args.get('category') == 'History' }}>History</option>
+                            <option value="Business" {{ 'selected' if request.args.get('category') == 'Business' }}>Business</option>
+                            <option value="Education" {{ 'selected' if request.args.get('category') == 'Education' }}>Education</option>
+                            <option value="Others" {{ 'selected' if request.args.get('category') == 'Others' }}>Others</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label>Sort By</label>
+                        <select name="sort">
+                            <option value="relevance" {{ 'selected' if request.args.get('sort') == 'relevance' }}>Relevance</option>
+                            <option value="title" {{ 'selected' if request.args.get('sort') == 'title' }}>Title (A-Z)</option>
+                            <option value="date" {{ 'selected' if request.args.get('sort') == 'date' }}>Date (Newest)</option>
+                            <option value="author" {{ 'selected' if request.args.get('sort') == 'author' }}>Author (A-Z)</option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="button secondary">Apply Filters</button>
+                    <a href="{{ url_for('library.search_page') }}" class="button outline">Clear</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Results Summary -->
+        <div class="results-summary">
+            <p>
+                {% if query %}
+                    Showing results for "<strong>{{ query }}</strong>"
+                {% else %}
+                    Showing all resources
+                {% endif %}
+                {% if request.args.get('content_type') %}
+                    in {{ request.args.get('content_type') }}
+                {% endif %}
+                {% if request.args.get('category') %}
+                    in {{ request.args.get('category') }}
+                {% endif %}
+            </p>
+        </div>
+
+        <!-- Search Results -->
+        {% if books or journals or articles %}
+            <div class="search-results">
+                <!-- Books Section -->
+                {% if books %}
+                    <div class="results-section">
+                        <h2>Books ({{ books|length }})</h2>
+                        <div class="card-grid">
+                            {% for book in books %}
+                                <article class="card search-result-card">
+                                    <div class="result-type">Book</div>
+                                    <img src="{{ url_for('static', filename=book.cover_image or 'images/library.png') }}" alt="{{ book.title }}">
+                                    <div class="card-body">
+                                        <span class="tag">{{ book.category }}</span>
+                                        <h3>{{ book.title|highlight(query) if query else book.title }}</h3>
+                                        <p><strong>Author:</strong> {{ book.author|highlight(query) if query else book.author }}</p>
+                                        <p>{{ book.description[:120] }}...</p>
+                                        <div class="result-meta">
+                                            <span class="availability {{ book.availability.lower() }}">{{ book.availability }}</span>
+                                            <span class="date">{{ book.created_at.strftime('%d %b %Y') }}</span>
+                                        </div>
+                                        <a class="button secondary" href="{{ url_for('library.book_detail', book_id=book.id) }}">View Details</a>
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                <!-- Journals Section -->
+                {% if journals %}
+                    <div class="results-section">
+                        <h2>Journals ({{ journals|length }})</h2>
+                        <div class="card-grid">
+                            {% for journal in journals %}
+                                <article class="card search-result-card">
+                                    <div class="result-type">Journal</div>
+                                    <img src="{{ url_for('static', filename=journal.cover_image or 'images/library.png') }}" alt="{{ journal.title }}">
+                                    <div class="card-body">
+                                        <h3>{{ journal.title|highlight(query) if query else journal.title }}</h3>
+                                        <p>{{ journal.description[:120] }}...</p>
+                                        <div class="result-meta">
+                                            <span class="article-count">{{ journal.articles|length }} articles</span>
+                                            <span class="date">{{ journal.created_at.strftime('%d %b %Y') }}</span>
+                                        </div>
+                                        <a class="button secondary" href="{{ url_for('library.journal_detail', journal_id=journal.id) }}">View Journal</a>
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                <!-- Articles Section -->
+                {% if articles %}
+                    <div class="results-section">
+                        <h2>Articles ({{ articles|length }})</h2>
+                        <div class="article-list">
+                            {% for article in articles %}
+                                <article class="article-card search-result-card">
+                                    <div class="result-type">Article</div>
+                                    <div class="article-content">
+                                        <h3>{{ article.title|highlight(query) if query else article.title }}</h3>
+                                        <p><strong>Author:</strong> {{ article.author|highlight(query) if query else article.author }}</p>
+                                        <p><strong>Journal:</strong> {{ article.journal.title }}</p>
+                                        <p>{{ article.summary[:150] }}...</p>
+                                        <div class="result-meta">
+                                            <span class="date">{{ article.created_at.strftime('%d %b %Y') }}</span>
+                                        </div>
+                                        <a class="button secondary" href="{{ url_for('library.article_detail', article_id=article.id) }}">Read Article</a>
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Pagination -->
+            {% if pagination %}
+                <div class="pagination">
+                    {% if pagination.has_prev %}
+                        <a href="{{ url_for('library.search_page', page=pagination.prev_num, **request.args) }}" class="pagination-link">« Previous</a>
+                    {% endif %}
+                    
+                    {% for page_num in pagination.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num != pagination.page %}
+                                <a href="{{ url_for('library.search_page', page=page_num, **request.args) }}" class="pagination-link">{{ page_num }}</a>
+                            {% else %}
+                                <span class="pagination-link current">{{ page_num }}</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="pagination-ellipsis">...</span>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                        <a href="{{ url_for('library.search_page', page=pagination.next_num, **request.args) }}" class="pagination-link">Next »</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+        {% else %}
+            <div class="no-results">
+                <div class="no-results-icon">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                        <path d="M8 11h6"></path>
+                    </svg>
+                </div>
+                <h2>No results found</h2>
+                <p>
+                    {% if query %}
+                        No results found for "<strong>{{ query }}</strong>"
+                    {% else %}
+                        No resources match your current filters
+                    {% endif %}
+                </p>
+                <div class="search-suggestions">
+                    <h3>Suggestions:</h3>
+                    <ul>
+                        <li>Check your spelling</li>
+                        <li>Try different keywords</li>
+                        <li>Use more general terms</li>
+                        <li>Remove some filters</li>
+                    </ul>
+                </div>
+                <a href="{{ url_for('library.search_page') }}" class="button">Clear all filters</a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

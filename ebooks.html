@@ -1,0 +1,498 @@
+{% extends "base.html" %}
+{% block title %}E-Books | Bugema University E-Library{% endblock %}
+{% block content %}
+<section class="page-hero page-hero-books">
+    <div class="container">
+        <span class="eyebrow">E-Books Collection</span>
+        <h1>Browse {{ active_category or 'All' }} Books</h1>
+        <p>Explore our comprehensive collection of academic resources across multiple disciplines.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <!-- Search and Filters -->
+        <div class="books-controls">
+            <div class="search-section">
+                <form method="get" class="search-form-books">
+                    <input type="text" name="search" placeholder="Search books by title, author..." 
+                           value="{{ request.args.get('search', '') }}" class="search-input-books">
+                    <button type="submit" class="search-btn-books">Search</button>
+                </form>
+            </div>
+            
+            <div class="filters-section">
+                <div class="category-filters">
+                    <label>Category:</label>
+                    <div class="filter-pills">
+                        <a class="{{ 'active' if not active_category else '' }}" href="{{ url_for('library.ebooks', search=request.args.get('search', ''), sort=request.args.get('sort', ''), author=request.args.get('author', '')) }}">All</a>
+                        {% for category in categories %}
+                            <a class="{{ 'active' if active_category == category else '' }}" 
+                               href="{{ url_for('library.ebooks', category=category, search=request.args.get('search', ''), sort=request.args.get('sort', ''), author=request.args.get('author', '')) }}">{{ category }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="advanced-filters">
+                    <select name="sort" onchange="window.location.href=this.value" class="sort-select">
+                        <option value="{{ url_for('library.ebooks', category=active_category, search=request.args.get('search', ''), author=request.args.get('author', '')) }}" {{ 'selected' if not request.args.get('sort') }}>Sort by: Relevance</option>
+                        <option value="{{ url_for('library.ebooks', category=active_category, search=request.args.get('search', ''), sort='title', author=request.args.get('author', '')) }}" {{ 'selected' if request.args.get('sort') == 'title' }}>Title (A-Z)</option>
+                        <option value="{{ url_for('library.ebooks', category=active_category, search=request.args.get('search', ''), sort='author', author=request.args.get('author', '')) }}" {{ 'selected' if request.args.get('sort') == 'author' }}>Author (A-Z)</option>
+                        <option value="{{ url_for('library.ebooks', category=active_category, search=request.args.get('search', ''), sort='date', author=request.args.get('author', '')) }}" {{ 'selected' if request.args.get('sort') == 'date' }}>Date (Newest)</option>
+                        <option value="{{ url_for('library.ebooks', category=active_category, search=request.args.get('search', ''), sort='rating', author=request.args.get('author', '')) }}" {{ 'selected' if request.args.get('sort') == 'rating' }}>Rating (High-Low)</option>
+                    </select>
+                    
+                    <select name="author" onchange="window.location.href=this.value" class="author-select">
+                        <option value="{{ url_for('library.ebooks', category=active_category, search=request.args.get('search', ''), sort=request.args.get('sort', '')) }}">All Authors</option>
+                        {% for author in authors %}
+                            <option value="{{ url_for('library.ebooks', category=active_category, search=request.args.get('search', ''), sort=request.args.get('sort', ''), author=author) }}" {{ 'selected' if request.args.get('author') == author }}">{{ author }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Summary -->
+        <div class="results-info">
+            <p>Found <strong>{{ books.total if books else 0 }}</strong> books 
+               {% if active_category %}in {{ active_category }}{% endif %}
+               {% if request.args.get('search') %}matching "{{ request.args.get('search') }}"{% endif %}
+               {% if request.args.get('author') %}by {{ request.args.get('author') }}{% endif %}
+            </p>
+        </div>
+
+        <!-- Books Grid -->
+        <div class="books-grid">
+            {% for book in books.items if books else books %}
+                <article class="book-card">
+                    <div class="book-cover">
+                        <img src="{{ url_for('static', filename=book.cover_image or 'images/library.png') }}" alt="{{ book.title }}">
+                        <div class="book-overlay">
+                            <a href="{{ url_for('library.book_detail', book_id=book.id) }}" class="preview-btn">Quick Preview</a>
+                        </div>
+                        {% if book.featured %}
+                            <span class="featured-badge">Featured</span>
+                        {% endif %}
+                    </div>
+                    <div class="book-info">
+                        <div class="book-header">
+                            <span class="category-tag">{{ book.category }}</span>
+                            <div class="book-rating">
+                                {% set rating = book.rating or 0 %}
+                                <div class="stars">
+                                    {% for i in range(5) %}
+                                        {% if i < rating|round|int %}
+                                            <span class="star filled">★</span>
+                                        {% else %}
+                                            <span class="star">☆</span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                {% if book.rating_count > 0 %}
+                                    <span class="rating-count">({{ book.rating_count }})</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <h3 class="book-title">{{ book.title }}</h3>
+                        <p class="book-author">by {{ book.author }}</p>
+                        <p class="book-description">{{ book.description[:120] }}...</p>
+                        <div class="book-meta">
+                            <span class="availability {{ book.availability.lower() }}">{{ book.availability }}</span>
+                            <span class="book-date">{{ book.created_at.strftime('%b %Y') }}</span>
+                        </div>
+                        <div class="book-actions">
+                            <a href="{{ url_for('library.book_detail', book_id=book.id) }}" class="button secondary">View Details</a>
+                            {% if current_user.is_authenticated and book.availability == 'Available' %}
+                                <form method="post" action="{{ url_for('library.borrow_book', book_id=book.id) }}" class="borrow-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="button small">Borrow</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+            {% else %}
+                <div class="no-books-found">
+                    <div class="no-books-icon">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                        </svg>
+                    </div>
+                    <h3>No books found</h3>
+                    <p>
+                        {% if request.args.get('search') or request.args.get('author') or active_category %}
+                            Try adjusting your filters or search terms
+                        {% else %}
+                            No books are available in this category yet
+                        {% endif %}
+                    </p>
+                    <a href="{{ url_for('library.ebooks') }}" class="button">Clear Filters</a>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if books and books.pages > 1 %}
+            <div class="pagination">
+                {% if books.has_prev %}
+                    <a href="{{ url_for('library.ebooks', category=active_category, page=books.prev_num, search=request.args.get('search', ''), sort=request.args.get('sort', ''), author=request.args.get('author', '')) }}" class="pagination-link">« Previous</a>
+                {% endif %}
+                
+                {% for page_num in books.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != books.page %}
+                            <a href="{{ url_for('library.ebooks', category=active_category, page=page_num, search=request.args.get('search', ''), sort=request.args.get('sort', ''), author=request.args.get('author', '')) }}" class="pagination-link">{{ page_num }}</a>
+                        {% else %}
+                            <span class="pagination-link current">{{ page_num }}</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="pagination-ellipsis">...</span>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if books.has_next %}
+                    <a href="{{ url_for('library.ebooks', category=active_category, page=books.next_num, search=request.args.get('search', ''), sort=request.args.get('sort', ''), author=request.args.get('author', '')) }}" class="pagination-link">Next »</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+// Book preview functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const previewBtns = document.querySelectorAll('.preview-btn');
+    
+    previewBtns.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            // This would open a modal with book preview
+            console.log('Preview book');
+        });
+    });
+});
+</script>
+
+<style>
+.books-controls {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    margin-bottom: 2rem;
+    border: 1px solid var(--border);
+}
+
+.search-section {
+    margin-bottom: 1.5rem;
+}
+
+.search-form-books {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.search-input-books {
+    flex: 1;
+    padding: 0.75rem;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.search-btn-books {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.search-btn-books:hover {
+    background: var(--secondary);
+}
+
+.filters-section {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    align-items: center;
+}
+
+.category-filters {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.filter-pills a {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    text-decoration: none;
+    color: var(--text);
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+}
+
+.filter-pills a.active,
+.filter-pills a:hover {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+.advanced-filters {
+    display: flex;
+    gap: 1rem;
+    margin-left: auto;
+}
+
+.sort-select,
+.author-select {
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    font-size: 0.9rem;
+}
+
+.results-info {
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    background: var(--surface-soft);
+    border-radius: 8px;
+    border-left: 4px solid var(--primary);
+}
+
+.books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.book-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 29, 58, 0.1);
+    transition: all 0.3s ease;
+    border: 1px solid var(--border);
+}
+
+.book-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow);
+}
+
+.book-cover {
+    position: relative;
+    height: 200px;
+    overflow: hidden;
+}
+
+.book-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.book-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 51, 102, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.book-cover:hover .book-overlay {
+    opacity: 1;
+}
+
+.preview-btn {
+    background: var(--secondary);
+    color: var(--text);
+    padding: 0.75rem 1.5rem;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: background 0.3s ease;
+}
+
+.preview-btn:hover {
+    background: var(--secondary-deep);
+}
+
+.featured-badge {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    background: var(--secondary);
+    color: var(--text);
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.book-info {
+    padding: 1.5rem;
+}
+
+.book-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.category-tag {
+    background: var(--surface-soft);
+    color: var(--primary);
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.book-rating {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.stars {
+    color: var(--secondary);
+    font-size: 0.9rem;
+}
+
+.star.filled {
+    color: var(--secondary);
+}
+
+.star {
+    color: #ddd;
+}
+
+.rating-count {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.book-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0 0 0.5rem 0;
+    line-height: 1.3;
+    color: var(--text);
+}
+
+.book-author {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin: 0 0 0.75rem 0;
+}
+
+.book-description {
+    color: var(--text);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin: 0 0 1rem 0;
+}
+
+.book-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.availability.available {
+    background: #d4edda;
+    color: #155724;
+}
+
+.availability.borrowed {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.availability.reserved {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.book-date {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.book-actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.borrow-form {
+    margin: 0;
+}
+
+.button.small {
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+}
+
+.no-books-found {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 4rem 2rem;
+    background: white;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+}
+
+.no-books-icon {
+    margin-bottom: 1.5rem;
+    color: var(--muted);
+}
+
+@media (max-width: 768px) {
+    .filters-section {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .advanced-filters {
+        margin-left: 0;
+        justify-content: space-between;
+    }
+    
+    .books-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+    
+    .book-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+}
+</style>
+{% endblock %}

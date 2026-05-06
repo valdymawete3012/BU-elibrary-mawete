@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} | Bugema University E-Library{% endblock %}
+{% block content %}
+<section class="section form-page">
+    <div class="container form-layout">
+        <div class="form-aside">
+            <span class="eyebrow">{{ eyebrow }}</span>
+            <h1>{{ heading }}</h1>
+            <p>{{ intro }}</p>
+            <div class="form-aside-card">
+                <h3>Need another service?</h3>
+                <p>Visit the services page to explore all available academic support options.</p>
+                <a class="button secondary full-width" href="{{ url_for('main.services') }}">View Services</a>
+            </div>
+        </div>
+        <div class="form-card">
+            <form method="post" class="form-grid js-loading-form" {% if multipart %}enctype="multipart/form-data"{% endif %} novalidate>
+                {{ form.hidden_tag() }}
+                {% for field_name in field_names %}
+                    {% set field = form[field_name] %}
+                    {% if field.type == "BooleanField" %}
+                        <label class="checkbox-row">
+                            {{ field() }}
+                            <span>{{ field.label.text }}</span>
+                        </label>
+                    {% elif field.type == "FileField" %}
+                        <label class="field-group">
+                            <span>{{ field.label.text }}</span>
+                            {{ field(class_='input-control file-input') }}
+                            {% if field_hints and field_name in field_hints %}<small class="helper-text">{{ field_hints[field_name] }}</small>{% endif %}
+                            {% for error in field.errors %}<small class="error-text">{{ error }}</small>{% endfor %}
+                        </label>
+                    {% else %}
+                        <label class="field-group">
+                            <span>{{ field.label.text }}</span>
+                            {{ field(class_='input-control') }}
+                            {% if field_hints and field_name in field_hints %}<small class="helper-text">{{ field_hints[field_name] }}</small>{% endif %}
+                            {% for error in field.errors %}<small class="error-text">{{ error }}</small>{% endfor %}
+                        </label>
+                    {% endif %}
+                {% endfor %}
+                <button class="button full-width" type="submit" data-loading-text="{{ submit_loading_text }}">{{ submit_label }}</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

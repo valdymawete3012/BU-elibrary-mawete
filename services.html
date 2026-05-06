@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Services | Bugema University E-Library{% endblock %}
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow">Library Services</span>
+                <h1>Academic support services in one place</h1>
+                <p>Use the service cards below to access digital resources, request specialist support, and submit operational library needs.</p>
+            </div>
+            <a class="button secondary" href="{{ url_for('main.library_service_signup') }}">General Service Sign-Up</a>
+        </div>
+        {% include "partials/service_grid.html" %}
+    </div>
+</section>
+{% endblock %}

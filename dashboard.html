@@ -1,0 +1,619 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Bugema University E-Library{% endblock %}
+{% block content %}
+<section class="section">
+    <div class="container">
+        <!-- Welcome Header -->
+        <div class="dashboard-welcome">
+            <div class="welcome-content">
+                <h1>Welcome back, {{ current_user.name.split(' ')[0] }}!</h1>
+                <p class="welcome-subtitle">{{ current_user.role|title }} Account • Member since {{ current_user.created_at.strftime('%B %Y') }}</p>
+            </div>
+            <div class="quick-actions">
+                <a href="{{ url_for('library.ebooks') }}" class="button primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                    </svg>
+                    Browse Books
+                </a>
+                <a href="{{ url_for('library.journals') }}" class="button secondary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14,2 14,8 20,8"></polyline>
+                    </svg>
+                    Browse Journals
+                </a>
+            </div>
+        </div>
+
+        <!-- Statistics Overview -->
+        <div class="stats-overview">
+            <h2>Account Overview</h2>
+            <div class="stats-grid-enhanced">
+                <div class="stat-card-enhanced">
+                    <div class="stat-icon books-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="stat-content">
+                        <strong class="stat-number">{{ borrowed_books|length }}</strong>
+                        <span class="stat-label">Borrowed Books</span>
+                        <span class="stat-change">+2 this month</span>
+                    </div>
+                </div>
+                
+                <div class="stat-card-enhanced">
+                    <div class="stat-icon downloads-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7,10 12,15 17,10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                    </div>
+                    <div class="stat-content">
+                        <strong class="stat-number">{{ download_history|length }}</strong>
+                        <span class="stat-label">Downloads</span>
+                        <span class="stat-change">+5 this month</span>
+                    </div>
+                </div>
+                
+                <div class="stat-card-enhanced">
+                    <div class="stat-icon favorites-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                        </svg>
+                    </div>
+                    <div class="stat-content">
+                        <strong class="stat-number">{{ favorites|length if favorites else 0 }}</strong>
+                        <span class="stat-label">Favorites</span>
+                        <span class="stat-change">Updated today</span>
+                    </div>
+                </div>
+                
+                <div class="stat-card-enhanced">
+                    <div class="stat-icon activity-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="22,12 18,12 15,21 9,3 6,12 2,12"></polyline>
+                        </svg>
+                    </div>
+                    <div class="stat-content">
+                        <strong class="stat-number">{{ recent_activities|length if recent_activities else 0 }}</strong>
+                        <span class="stat-label">Recent Activities</span>
+                        <span class="stat-change">Last 7 days</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="dashboard-content-grid">
+            <!-- Current Borrowed Books -->
+            <div class="dashboard-section">
+                <div class="section-header">
+                    <h3>Currently Borrowed</h3>
+                    <a href="{{ url_for('library.ebooks') }}" class="view-all-link">View All Books</a>
+                </div>
+                <div class="borrowed-books-list">
+                    {% for item in borrowed_books %}
+                        <div class="borrowed-book-card">
+                            <img src="{{ url_for('static', filename=item.book.cover_image or 'images/library.png') }}" alt="{{ item.book.title }}" class="book-cover-small">
+                            <div class="book-info-small">
+                                <h4>{{ item.book.title }}</h4>
+                                <p class="book-author-small">{{ item.book.author }}</p>
+                                <div class="book-meta-small">
+                                    <span class="due-date">Due: {{ (item.date_borrowed.replace(timedelta(days=14))).strftime('%d %b %Y') }}</span>
+                                    <span class="category-small">{{ item.book.category }}</span>
+                                </div>
+                                <div class="book-actions-small">
+                                    <button class="button small secondary" onclick="renewBook('{{ item.id }}')">Renew</button>
+                                    <button class="button small outline" onclick="returnBook('{{ item.id }}')">Return</button>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                            </svg>
+                            <h4>No borrowed books</h4>
+                            <p>Start exploring our collection and borrow your first book!</p>
+                            <a href="{{ url_for('library.ebooks') }}" class="button primary">Browse Books</a>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Recent Activities -->
+            <div class="dashboard-section">
+                <div class="section-header">
+                    <h3>Recent Activities</h3>
+                    <a href="#" class="view-all-link">View All</a>
+                </div>
+                <div class="activity-timeline">
+                    {% for activity in recent_activities[:5] %}
+                        <div class="activity-item">
+                            <div class="activity-icon {{ activity.type }}">
+                                {% if activity.type == 'download' %}
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7,10 12,15 17,10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                {% elif activity.type == 'borrow' %}
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M3 12h18m-9-9v18"></path>
+                                    </svg>
+                                {% elif activity.type == 'review' %}
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polygon points="12,2 15.09,8.26 22,9 17,14 14,17 12,22 10,17 7,14 2,9 8.91,8.26"></polygon>
+                                    </svg>
+                                {% endif %}
+                            </div>
+                            <div class="activity-content">
+                                <p class="activity-text">{{ activity.description }}</p>
+                                <span class="activity-time">{{ activity.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <p>No recent activities to show.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recommendations Section -->
+        <div class="recommendations-section">
+            <div class="section-header">
+                <h3>Recommended for You</h3>
+                <a href="{{ url_for('library.ebooks') }}" class="view-all-link">Browse More</a>
+            </div>
+            <div class="recommendations-grid">
+                {% for book in recommendations[:6] %}
+                    <div class="recommendation-card">
+                        <img src="{{ url_for('static', filename=book.cover_image or 'images/library.png') }}" alt="{{ book.title }}">
+                        <div class="recommendation-info">
+                            <h4>{{ book.title }}</h4>
+                            <p>{{ book.author }}</p>
+                            <div class="recommendation-meta">
+                                <span class="category-tag">{{ book.category }}</span>
+                                <span class="rating-small">
+                                    {% set rating = book.rating or 0 %}
+                                    {% for i in range(5) %}
+                                        <span class="star-small {{ 'filled' if i < rating|round|int else '' }}">★</span>
+                                    {% endfor %}
+                                </span>
+                            </div>
+                            <a href="{{ url_for('library.book_detail', book_id=book.id) }}" class="button secondary small">View Details</a>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <p>No recommendations available yet. Start browsing to get personalized suggestions!</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Services Section -->
+        <div class="services-section">
+            <div class="section-header">
+                <h3>Library Services</h3>
+                <a href="{{ url_for('main.services') }}" class="view-all-link">All Services</a>
+            </div>
+            {% include "partials/service_grid.html" %}
+        </div>
+    </div>
+</section>
+
+<script>
+function renewBook(borrowId) {
+    // Implement book renewal functionality
+    console.log('Renew book:', borrowId);
+}
+
+function returnBook(borrowId) {
+    // Implement book return functionality
+    console.log('Return book:', borrowId);
+}
+</script>
+
+<style>
+.dashboard-welcome {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(135deg, var(--primary) 0%, #004080 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+}
+
+.welcome-content h1 {
+    margin: 0 0 0.5rem 0;
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.welcome-subtitle {
+    margin: 0;
+    opacity: 0.9;
+    font-size: 1.1rem;
+}
+
+.quick-actions {
+    display: flex;
+    gap: 1rem;
+}
+
+.stats-overview {
+    margin-bottom: 3rem;
+}
+
+.stats-overview h2 {
+    margin-bottom: 1.5rem;
+    color: var(--text);
+}
+
+.stats-grid-enhanced {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+}
+
+.stat-card-enhanced {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 29, 58, 0.1);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: transform 0.3s ease;
+}
+
+.stat-card-enhanced:hover {
+    transform: translateY(-2px);
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-soft);
+}
+
+.books-icon {
+    color: var(--primary);
+}
+
+.downloads-icon {
+    color: var(--success);
+}
+
+.favorites-icon {
+    color: var(--danger);
+}
+
+.activity-icon {
+    color: var(--secondary);
+}
+
+.stat-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.stat-label {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.stat-change {
+    font-size: 0.9rem;
+    color: var(--success);
+}
+
+.dashboard-content-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-bottom: 3rem;
+}
+
+.dashboard-section {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 29, 58, 0.1);
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 1.5rem 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.section-header h3 {
+    margin: 0;
+    font-size: 1.2rem;
+    color: var(--text);
+}
+
+.view-all-link {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+.view-all-link:hover {
+    color: var(--secondary);
+}
+
+.borrowed-books-list {
+    padding: 0 1.5rem 1.5rem 1.5rem;
+}
+
+.borrowed-book-card {
+    display: flex;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.borrowed-book-card:last-child {
+    border-bottom: none;
+}
+
+.book-cover-small {
+    width: 60px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.book-info-small {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.book-info-small h4 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.book-author-small {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.book-meta-small {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.due-date {
+    font-size: 0.8rem;
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.category-small {
+    background: var(--surface-soft);
+    color: var(--primary);
+    padding: 0.25rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.book-actions-small {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.activity-timeline {
+    padding: 0 1.5rem 1.5rem 1.5rem;
+}
+
+.activity-item {
+    display: flex;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.activity-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-soft);
+    flex-shrink: 0;
+}
+
+.activity-icon.download {
+    color: var(--success);
+}
+
+.activity-icon.borrow {
+    color: var(--primary);
+}
+
+.activity-icon.review {
+    color: var(--secondary);
+}
+
+.activity-content {
+    flex: 1;
+}
+
+.activity-text {
+    margin: 0 0 0.25rem 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.activity-time {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.recommendations-section,
+.services-section {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 29, 58, 0.1);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 2rem;
+}
+
+.recommendations-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1.5rem;
+    padding: 1.5rem;
+}
+
+.recommendation-card {
+    background: var(--surface-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: transform 0.3s ease;
+}
+
+.recommendation-card:hover {
+    transform: translateY(-2px);
+}
+
+.recommendation-card img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+}
+
+.recommendation-info {
+    padding: 1rem;
+}
+
+.recommendation-info h4 {
+    margin: 0 0 0.5rem 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.recommendation-info p {
+    margin: 0 0 0.75rem 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.recommendation-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.rating-small {
+    color: var(--secondary);
+    font-size: 0.8rem;
+}
+
+.star-small.filled {
+    color: var(--secondary);
+}
+
+.star-small {
+    color: #ddd;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: var(--muted);
+}
+
+.empty-state svg {
+    margin-bottom: 1rem;
+}
+
+.empty-state h4 {
+    margin: 0 0 0.5rem 0;
+    color: var(--text);
+}
+
+.empty-state p {
+    margin: 0 0 1rem 0;
+}
+
+@media (max-width: 768px) {
+    .dashboard-welcome {
+        flex-direction: column;
+        gap: 1rem;
+        text-align: center;
+    }
+    
+    .quick-actions {
+        justify-content: center;
+    }
+    
+    .stats-grid-enhanced {
+        grid-template-columns: 1fr;
+    }
+    
+    .dashboard-content-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+    
+    .borrowed-book-card {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .book-actions-small {
+        justify-content: center;
+    }
+    
+    .recommendations-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}

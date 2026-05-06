@@ -1,0 +1,645 @@
+{% extends "base.html" %}
+{% block title %}Profile | Bugema University E-Library{% endblock %}
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="profile-header">
+            <div class="profile-welcome">
+                <h1>My Profile</h1>
+                <p>Manage your account settings and preferences</p>
+            </div>
+            <div class="profile-avatar-section">
+                <div class="avatar-display">
+                    <img src="{{ url_for('static', filename='images/user-avatar.png') }}" alt="Profile Avatar" class="avatar-large">
+                    <button class="avatar-change-btn" onclick="changeAvatar()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2 3h6l2-3h4a2 2 0 0 1 2 2z"></path>
+                            <line x1="12" y1="19" x2="12" y2="23"></line>
+                        </svg>
+                        Change Photo
+                    </button>
+                </div>
+                <div class="account-info">
+                    <p><strong>{{ current_user.name }}</strong></p>
+                    <p>{{ current_user.email }}</p>
+                    <p><span class="role-badge">{{ current_user.role|title }}</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-content">
+            <!-- Profile Information Form -->
+            <div class="profile-form-card">
+                <div class="form-card-header">
+                    <h3>Profile Information</h3>
+                    <p>Update your personal information and contact details</p>
+                </div>
+                
+                <form method="post" class="profile-form">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="form-row">
+                        <label class="form-group">
+                            {{ form.name.label }}
+                            {{ form.name(class_='form-control', placeholder='Enter your full name') }}
+                            <small class="form-help">This name will be displayed on your account</small>
+                            {% for error in form.name.errors %}
+                                <small class="error-text">{{ error }}</small>
+                            {% endfor %}
+                        </label>
+                        
+                        <label class="form-group">
+                            {{ form.username.label }}
+                            {{ form.username(class_='form-control', placeholder='Choose a username') }}
+                            <small class="form-help">Unique identifier for your account</small>
+                            {% for error in form.username.errors %}
+                                <small class="error-text">{{ error }}</small>
+                            {% endfor %}
+                        </label>
+                    </div>
+                    
+                    <div class="form-row">
+                        <label class="form-group">
+                            {{ form.email.label }}
+                            {{ form.email(class_='form-control', placeholder='your.email@example.com') }}
+                            <small class="form-help">We'll use this for account notifications</small>
+                            {% for error in form.email.errors %}
+                                <small class="error-text">{{ error }}</small>
+                            {% endfor %}
+                        </label>
+                        
+                        <label class="form-group">
+                            {{ form.department.label }}
+                            {{ form.department(class_='form-control') }}
+                            <small class="form-help">Your academic department</small>
+                            {% for error in form.department.errors %}
+                                <small class="error-text">{{ error }}</small>
+                            {% endfor %}
+                        </label>
+                    </div>
+                    
+                    <div class="form-actions">
+                        {{ form.submit(class_='button primary', value='Update Profile') }}
+                        <button type="button" class="button outline" onclick="resetForm()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Password Change Section -->
+            <div class="password-form-card">
+                <div class="form-card-header">
+                    <h3>Change Password</h3>
+                    <p>Update your password to keep your account secure</p>
+                </div>
+                
+                <form method="post" action="{{ url_for('main.change_password') }}" class="password-form" id="passwordForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <label class="form-group">
+                        Current Password
+                        <input type="password" name="current_password" class="form-control" placeholder="Enter current password" required>
+                        <small class="form-help">Enter your existing password</small>
+                    </label>
+                    
+                    <div class="form-row">
+                        <label class="form-group">
+                            New Password
+                            <input type="password" name="new_password" id="newPassword" class="form-control" placeholder="Enter new password" required minlength="8">
+                            <small class="form-help">Min 8 characters with uppercase, lowercase, number, and special character</small>
+                        </label>
+                        
+                        <label class="form-group">
+                            Confirm New Password
+                            <input type="password" name="confirm_password" id="confirmPassword" class="form-control" placeholder="Confirm new password" required minlength="8">
+                            <small class="form-help">Re-enter your new password</small>
+                        </label>
+                    </div>
+                    
+                    <div class="password-strength" id="passwordStrength">
+                        <div class="strength-bar">
+                            <div class="strength-fill" id="strengthFill"></div>
+                        </div>
+                        <small id="strengthText">Enter a password to check strength</small>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="button primary">Update Password</button>
+                        <button type="button" class="button outline" onclick="resetPasswordForm()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Account Settings -->
+            <div class="settings-form-card">
+                <div class="form-card-header">
+                    <h3>Account Settings</h3>
+                    <p>Manage your account preferences and privacy</p>
+                </div>
+                
+                <div class="settings-list">
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h4>Email Notifications</h4>
+                            <p>Receive updates about new books, journals, and library announcements</p>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" name="email_notifications" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h4>Download History</h4>
+                            <p>Keep track of your downloaded books and articles</p>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" name="track_downloads" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="setting-item">
+                        <div class="setting-info">
+                            <h4>Public Profile</h4>
+                            <p>Allow other users to see your reading history and reviews</p>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" name="public_profile">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="button primary" onclick="saveSettings()">Save Settings</button>
+                </div>
+            </div>
+
+            <!-- Account Actions -->
+            <div class="account-actions-card">
+                <div class="form-card-header">
+                    <h3>Account Actions</h3>
+                    <p>Manage your account data and access</p>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="button outline" onclick="exportData()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7,10 12,15 17,10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        Export My Data
+                    </button>
+                    
+                    <button class="button outline" onclick="downloadHistory()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                        </svg>
+                        Download History
+                    </button>
+                    
+                    <button class="button danger" onclick="confirmDeleteAccount()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3,6 5,6 12,17 19,6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1-2-2H4a2 2 0 0 1-2 2v2"></path>
+                        </svg>
+                        Delete Account
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const newPassword = document.getElementById('newPassword');
+    const confirmPassword = document.getElementById('confirmPassword');
+    const strengthFill = document.getElementById('strengthFill');
+    const strengthText = document.getElementById('strengthText');
+    const passwordForm = document.getElementById('passwordForm');
+    
+    function checkPasswordStrength(password) {
+        let strength = 0;
+        const checks = {
+            length: password.length >= 8,
+            lowercase: /[a-z]/.test(password),
+            uppercase: /[A-Z]/.test(password),
+            numbers: /\d/.test(password),
+            special: /[!@#$%^&*(),.?":{}|<>]/.test(password)
+        };
+        
+        Object.values(checks).forEach(passed => {
+            if (passed) strength++;
+        });
+        
+        return { strength, checks };
+    }
+    
+    if (newPassword) {
+        newPassword.addEventListener('input', function() {
+            const result = checkPasswordStrength(this.value);
+            const percentage = (result.strength / 5) * 100;
+            
+            strengthFill.style.width = percentage + '%';
+            
+            if (result.strength <= 2) {
+                strengthFill.className = 'strength-fill weak';
+                strengthText.textContent = 'Weak password';
+                strengthText.style.color = '#dc3545';
+            } else if (result.strength <= 3) {
+                strengthFill.className = 'strength-fill medium';
+                strengthText.textContent = 'Medium strength';
+                strengthText.style.color = '#ffc107';
+            } else {
+                strengthFill.className = 'strength-fill strong';
+                strengthText.textContent = 'Strong password';
+                strengthText.style.color = '#28a745';
+            }
+        });
+    }
+    
+    if (passwordForm) {
+        passwordForm.addEventListener('submit', function(e) {
+            if (newPassword.value !== confirmPassword.value) {
+                e.preventDefault();
+                alert('Passwords do not match. Please try again.');
+                confirmPassword.focus();
+                return false;
+            }
+            
+            const result = checkPasswordStrength(newPassword.value);
+            if (result.strength < 4) {
+                if (!confirm('Your password is not very strong. Would you like to continue anyway?')) {
+                    e.preventDefault();
+                    newPassword.focus();
+                    return false;
+                }
+            }
+        });
+    }
+});
+
+function changeAvatar() {
+    // Implement avatar change functionality
+    console.log('Change avatar');
+}
+
+function resetForm() {
+    // Reset profile form
+    console.log('Reset profile form');
+}
+
+function resetPasswordForm() {
+    // Reset password form
+    document.getElementById('passwordForm').reset();
+    document.getElementById('strengthFill').style.width = '0';
+    document.getElementById('strengthText').textContent = 'Enter a password to check strength';
+}
+
+function saveSettings() {
+    // Save account settings
+    console.log('Save settings');
+}
+
+function exportData() {
+    // Export user data
+    console.log('Export user data');
+}
+
+function downloadHistory() {
+    // Download user history
+    console.log('Download history');
+}
+
+function confirmDeleteAccount() {
+    if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
+        console.log('Delete account');
+    }
+}
+</script>
+
+<style>
+.profile-header {
+    background: linear-gradient(135deg, var(--primary) 0%, #004080 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+}
+
+.profile-welcome h1 {
+    margin: 0 0 0.5rem 0;
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.profile-welcome p {
+    margin: 0;
+    opacity: 0.9;
+    font-size: 1.1rem;
+}
+
+.profile-avatar-section {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    margin-top: 2rem;
+}
+
+.avatar-display {
+    position: relative;
+}
+
+.avatar-large {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    border: 4px solid rgba(255, 255, 255, 0.2);
+    object-fit: cover;
+}
+
+.avatar-change-btn {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    background: var(--secondary);
+    color: var(--text);
+    border: none;
+    border-radius: 20px;
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.avatar-change-btn:hover {
+    background: var(--secondary-deep);
+}
+
+.account-info p {
+    margin: 0.25rem 0;
+    font-size: 1.1rem;
+}
+
+.role-badge {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.profile-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+}
+
+.profile-form-card,
+.password-form-card,
+.settings-form-card,
+.account-actions-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 29, 58, 0.1);
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+
+.form-card-header {
+    padding: 1.5rem 1.5rem 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.form-card-header h3 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.3rem;
+    color: var(--text);
+}
+
+.form-card-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.profile-form,
+.password-form {
+    padding: 1.5rem;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+}
+
+.form-control {
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 1rem;
+    transition: border-color 0.3s ease;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.1);
+}
+
+.form-help {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+}
+
+.error-text {
+    color: var(--danger);
+    font-size: 0.8rem;
+    margin-top: 0.25rem;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.password-strength {
+    margin-top: 1rem;
+}
+
+.strength-bar {
+    width: 100%;
+    height: 4px;
+    background: #e9ecef;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 0.5rem;
+}
+
+.strength-fill {
+    height: 100%;
+    width: 0;
+    transition: width 0.3s ease;
+}
+
+.strength-fill.weak {
+    background: #dc3545;
+}
+
+.strength-fill.medium {
+    background: #ffc107;
+}
+
+.strength-fill.strong {
+    background: #28a745;
+}
+
+.settings-list {
+    padding: 1.5rem;
+}
+
+.setting-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.setting-item:last-child {
+    border-bottom: none;
+}
+
+.setting-info h4 {
+    margin: 0 0 0.25rem 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.setting-info p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 24px;
+}
+
+.toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #ccc;
+    transition: .4s;
+    border-radius: 24px;
+}
+
+.toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+    background-color: var(--primary);
+}
+
+.toggle-switch input:checked + .toggle-slider:before {
+    transform: translateX(26px);
+}
+
+.action-buttons {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.action-buttons button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    justify-content: flex-start;
+    padding: 1rem;
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+.button.danger {
+    background: var(--danger);
+    color: white;
+}
+
+.button.danger:hover {
+    background: #721c24;
+}
+
+@media (max-width: 768px) {
+    .profile-avatar-section {
+        flex-direction: column;
+        text-align: center;
+        gap: 1rem;
+    }
+    
+    .profile-content {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+    
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .setting-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,470 @@
+{% extends "base.html" %}
+{% block title %}Journals | Bugema University E-Library{% endblock %}
+{% block content %}
+<section class="page-hero page-hero-journals">
+    <div class="container">
+        <span class="eyebrow">Academic Journals</span>
+        <h1>Research Journals & Publications</h1>
+        <p>Explore peer-reviewed journals and scholarly articles across various academic disciplines.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <!-- Search and Filters -->
+        <div class="journals-controls">
+            <div class="search-section">
+                <form method="get" class="search-form-journals">
+                    <input type="text" name="search" placeholder="Search journals by title, author..." 
+                           value="{{ request.args.get('search', '') }}" class="search-input-journals">
+                    <button type="submit" class="search-btn-journals">Search</button>
+                </form>
+            </div>
+            
+            <div class="filters-section">
+                <div class="filter-group">
+                    <label>Publication Year:</label>
+                    <select name="year" onchange="window.location.href=this.value" class="year-select">
+                        <option value="{{ url_for('library.journals', search=request.args.get('search', ''), category=request.args.get('category', '')) }}">All Years</option>
+                        {% for year in years %}
+                            <option value="{{ url_for('library.journals', search=request.args.get('search', ''), category=request.args.get('category', ''), year=year) }}" {{ 'selected' if request.args.get('year') == year|string }}">{{ year }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>Category:</label>
+                    <select name="category" onchange="window.location.href=this.value" class="category-select">
+                        <option value="{{ url_for('library.journals', search=request.args.get('search', ''), year=request.args.get('year', '')) }}">All Categories</option>
+                        <option value="{{ url_for('library.journals', search=request.args.get('search', ''), year=request.args.get('year', ''), category='Science') }}" {{ 'selected' if request.args.get('category') == 'Science' }}>Science</option>
+                        <option value="{{ url_for('library.journals', search=request.args.get('search', ''), year=request.args.get('year', ''), category='Medicine') }}" {{ 'selected' if request.args.get('category') == 'Medicine' }}>Medicine</option>
+                        <option value="{{ url_for('library.journals', search=request.args.get('search', ''), year=request.args.get('year', ''), category='Business') }}" {{ 'selected' if request.args.get('category') == 'Business' }}>Business</option>
+                        <option value="{{ url_for('library.journals', search=request.args.get('search', ''), year=request.args.get('year', ''), category='Education') }}" {{ 'selected' if request.args.get('category') == 'Education' }}>Education</option>
+                        <option value="{{ url_for('library.journals', search=request.args.get('search', ''), year=request.args.get('year', ''), category='Technology') }}" {{ 'selected' if request.args.get('category') == 'Technology' }}>Technology</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>Sort By:</label>
+                    <select name="sort" onchange="window.location.href=this.value" class="sort-select">
+                        <option value="{{ url_for('library.journals', search=request.args.get('search', ''), category=request.args.get('category', ''), year=request.args.get('year', '')) }}" {{ 'selected' if not request.args.get('sort') }}>Most Recent</option>
+                        <option value="{{ url_for('library.journals', search=request.args.get('search', ''), category=request.args.get('category', ''), year=request.args.get('year', ''), sort='title') }}" {{ 'selected' if request.args.get('sort') == 'title' }}>Title (A-Z)</option>
+                        <option value="{{ url_for('library.journals', search=request.args.get('search', ''), category=request.args.get('category', ''), year=request.args.get('year', ''), sort='articles') }}" {{ 'selected' if request.args.get('sort') == 'articles' }}>Most Articles</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Summary -->
+        <div class="results-info">
+            <p>Found <strong>{{ journals.total if journals else 0 }}</strong> journals 
+               {% if request.args.get('category') %}in {{ request.args.get('category') }}{% endif %}
+               {% if request.args.get('year') %}from {{ request.args.get('year') }}{% endif %}
+               {% if request.args.get('search') %}matching "{{ request.args.get('search') }}"{% endif %}
+            </p>
+        </div>
+
+        <!-- Journals Grid -->
+        <div class="journals-grid">
+            {% for journal in journals.items if journals else journals %}
+                <article class="journal-card">
+                    <div class="journal-cover">
+                        <img src="{{ url_for('static', filename=journal.cover_image or 'images/research.png') }}" alt="{{ journal.title }}">
+                        <div class="journal-overlay">
+                            <a href="{{ url_for('library.journal_detail', journal_id=journal.id) }}" class="preview-btn">View Journal</a>
+                        </div>
+                        {% if journal.articles|length > 10 %}
+                            <span class="featured-badge">Popular</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="journal-info">
+                        <div class="journal-header">
+                            <h3 class="journal-title">{{ journal.title }}</h3>
+                            <div class="journal-stats">
+                                <span class="article-count">{{ journal.articles|length }} articles</span>
+                                <span class="journal-date">{{ journal.created_at.strftime('%b %Y') }}</span>
+                            </div>
+                        </div>
+                        
+                        <p class="journal-description">{{ journal.description[:150] }}...</p>
+                        
+                        <!-- Recent Articles Preview -->
+                        <div class="recent-articles">
+                            <h4>Recent Articles:</h4>
+                            {% for article in journal.articles[:3] %}
+                                <div class="article-preview">
+                                    <h5>{{ article.title }}</h5>
+                                    <p class="article-meta">
+                                        <span>{{ article.author }}</span>
+                                        <span>{{ article.created_at.strftime('%d %b %Y') }}</span>
+                                    </p>
+                                </div>
+                            {% endfor %}
+                            {% if journal.articles|length > 3 %}
+                                <p class="more-articles">+{{ journal.articles|length - 3 }} more articles</p>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="journal-actions">
+                            <a href="{{ url_for('library.journal_detail', journal_id=journal.id) }}" class="button secondary">View All Articles</a>
+                            {% if current_user.is_authenticated %}
+                                <button class="button outline" onclick="followJournal('{{ journal.id }}')">Follow</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+            {% else %}
+                <div class="no-journals-found">
+                    <div class="no-journals-icon">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14,2 14,8 20,8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10,9 9,9 8,9"></polyline>
+                        </svg>
+                    </div>
+                    <h3>No journals found</h3>
+                    <p>
+                        {% if request.args.get('search') or request.args.get('category') or request.args.get('year') %}
+                            Try adjusting your filters or search terms
+                        {% else %}
+                            No journals are available yet
+                        {% endif %}
+                    </p>
+                    <a href="{{ url_for('library.journals') }}" class="button">Clear Filters</a>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if journals and journals.pages > 1 %}
+            <div class="pagination">
+                {% if journals.has_prev %}
+                    <a href="{{ url_for('library.journals', page=journals.prev_num, search=request.args.get('search', ''), category=request.args.get('category', ''), year=request.args.get('year', ''), sort=request.args.get('sort', '')) }}" class="pagination-link">« Previous</a>
+                {% endif %}
+                
+                {% for page_num in journals.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != journals.page %}
+                            <a href="{{ url_for('library.journals', page=page_num, search=request.args.get('search', ''), category=request.args.get('category', ''), year=request.args.get('year', ''), sort=request.args.get('sort', '')) }}" class="pagination-link">{{ page_num }}</a>
+                        {% else %}
+                            <span class="pagination-link current">{{ page_num }}</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="pagination-ellipsis">...</span>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if journals.has_next %}
+                    <a href="{{ url_for('library.journals', page=journals.next_num, search=request.args.get('search', ''), category=request.args.get('category', ''), year=request.args.get('year', ''), sort=request.args.get('sort', '')) }}" class="pagination-link">Next »</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const previewBtns = document.querySelectorAll('.preview-btn');
+    
+    previewBtns.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            console.log('Preview journal');
+        });
+    });
+});
+
+function followJournal(journalId) {
+    // Implement follow functionality
+    console.log('Follow journal:', journalId);
+}
+</script>
+
+<style>
+.journals-controls {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    margin-bottom: 2rem;
+    border: 1px solid var(--border);
+}
+
+.search-section {
+    margin-bottom: 1.5rem;
+}
+
+.search-form-journals {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.search-input-journals {
+    flex: 1;
+    padding: 0.75rem;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.search-btn-journals {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.search-btn-journals:hover {
+    background: var(--secondary);
+}
+
+.filters-section {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.filter-group label {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+}
+
+.year-select,
+.category-select,
+.sort-select {
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    font-size: 0.95rem;
+}
+
+.results-info {
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    background: var(--surface-soft);
+    border-radius: 8px;
+    border-left: 4px solid var(--primary);
+}
+
+.journals-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.journal-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 29, 58, 0.1);
+    transition: all 0.3s ease;
+    border: 1px solid var(--border);
+}
+
+.journal-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow);
+}
+
+.journal-cover {
+    position: relative;
+    height: 200px;
+    overflow: hidden;
+}
+
+.journal-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.journal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 51, 102, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.journal-cover:hover .journal-overlay {
+    opacity: 1;
+}
+
+.preview-btn {
+    background: var(--secondary);
+    color: var(--text);
+    padding: 0.75rem 1.5rem;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: background 0.3s ease;
+}
+
+.preview-btn:hover {
+    background: var(--secondary-deep);
+}
+
+.featured-badge {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    background: var(--secondary);
+    color: var(--text);
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.journal-info {
+    padding: 1.5rem;
+}
+
+.journal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+}
+
+.journal-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin: 0;
+    line-height: 1.3;
+    color: var(--text);
+    flex: 1;
+}
+
+.journal-stats {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+    text-align: right;
+}
+
+.article-count {
+    background: var(--surface-soft);
+    color: var(--primary);
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.journal-date {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.journal-description {
+    color: var(--text);
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+}
+
+.recent-articles {
+    margin-bottom: 1.5rem;
+}
+
+.recent-articles h4 {
+    margin: 0 0 1rem 0;
+    font-size: 1rem;
+    color: var(--primary);
+}
+
+.article-preview {
+    padding: 0.75rem;
+    background: var(--surface-soft);
+    border-radius: 6px;
+    margin-bottom: 0.5rem;
+}
+
+.article-preview h5 {
+    margin: 0 0 0.5rem 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.article-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin: 0;
+}
+
+.more-articles {
+    font-size: 0.8rem;
+    color: var(--primary);
+    font-weight: 600;
+    margin: 0.5rem 0 0 0;
+}
+
+.journal-actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.no-journals-found {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 4rem 2rem;
+    background: white;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+}
+
+.no-journals-icon {
+    margin-bottom: 1.5rem;
+    color: var(--muted);
+}
+
+@media (max-width: 768px) {
+    .filters-section {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    
+    .journals-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+    
+    .journal-header {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .journal-stats {
+        flex-direction: row;
+        align-items: center;
+        gap: 1rem;
+        text-align: left;
+    }
+}
+</style>
+{% endblock %}

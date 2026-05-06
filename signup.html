@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Sign Up | Bugema University E-Library{% endblock %}
+{% block content %}
+<section class="section auth-section">
+    <div class="container auth-shell">
+        <div class="auth-card auth-card-rich">
+            <div class="auth-brand">
+                <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Bugema University logo">
+                <span class="eyebrow">Create Account</span>
+            </div>
+            <h1>Join the E-Library</h1>
+            <p class="auth-intro">Create your Bugema University library account to access digital resources and request support services.</p>
+            <form method="post" class="form-grid js-loading-form" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="form-two-up">
+                    <label class="field-group">
+                        <span>{{ form.name.label.text }}</span>
+                        {{ form.name(class_='input-control', autocomplete='name') }}
+                        <small class="helper-text">Enter the name you use in your academic records.</small>
+                        {% for error in form.name.errors %}<small class="error-text">{{ error }}</small>{% endfor %}
+                    </label>
+                    <label class="field-group">
+                        <span>{{ form.email.label.text }}</span>
+                        {{ form.email(class_='input-control', autocomplete='email') }}
+                        <small class="helper-text">A confirmation and login notices will be sent here.</small>
+                        {% for error in form.email.errors %}<small class="error-text">{{ error }}</small>{% endfor %}
+                    </label>
+                </div>
+                <div class="form-two-up">
+                    <label class="field-group">
+                        <span>{{ form.username.label.text }}</span>
+                        {{ form.username(class_='input-control', autocomplete='username') }}
+                        <small class="helper-text">Use at least 3 characters and keep it memorable.</small>
+                        {% for error in form.username.errors %}<small class="error-text">{{ error }}</small>{% endfor %}
+                    </label>
+                    <label class="field-group">
+                        <span>{{ form.role.label.text }}</span>
+                        {{ form.role(class_='input-control') }}
+                        <small class="helper-text">Choose the account type that matches your library responsibilities.</small>
+                        {% for error in form.role.errors %}<small class="error-text">{{ error }}</small>{% endfor %}
+                    </label>
+                </div>
+                <div class="form-two-up">
+                    <label class="field-group">
+                        <span>{{ form.password.label.text }}</span>
+                        {{ form.password(class_='input-control', autocomplete='new-password') }}
+                        <small class="helper-text">Use at least 8 characters for a stronger password.</small>
+                        {% for error in form.password.errors %}<small class="error-text">{{ error }}</small>{% endfor %}
+                    </label>
+                    <label class="field-group">
+                        <span>{{ form.confirm_password.label.text }}</span>
+                        {{ form.confirm_password(class_='input-control', autocomplete='new-password') }}
+                        <small class="helper-text">Re-enter the same password to confirm it.</small>
+                        {% for error in form.confirm_password.errors %}<small class="error-text">{{ error }}</small>{% endfor %}
+                    </label>
+                </div>
+                <label class="checkbox-row">
+                    {{ form.accept_terms() }}
+                    <span>{{ form.accept_terms.label.text }}</span>
+                </label>
+                {% for error in form.accept_terms.errors %}<small class="error-text">{{ error }}</small>{% endfor %}
+                <button class="button full-width" type="submit" data-loading-text="Creating account...">{{ form.submit.label.text }}</button>
+            </form>
+            <p class="helper-text auth-inline-link">Already have an account? <a href="{{ url_for('auth.login_page') }}">Login</a></p>
+        </div>
+    </div>
+</section>
+{% endblock %}
